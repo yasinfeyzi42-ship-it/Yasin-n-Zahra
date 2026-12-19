@@ -1,58 +1,54 @@
-name: Build Yasin Zahra APK
+name: Yasin Zahra APK Builder
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches:
 - main
 
-jobs:
-build:
+jobs: android-build:
+name: Build Android APK
 runs-on: ubuntu-latest
 
 steps:
-  - name: Checkout Repository
+  - name: Checkout repository
     uses: actions/checkout@v4
 
-  - name: Setup Java
+  - name: Set up Java 17
     uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
 
-  - name: Setup Gradle
-    uses: gradle/actions/setup-gradle@v4
+  - name: Set up Android SDK
+    uses: android-actions/setup-android@v4
     with:
-      gradle-version: '8.9'
+      packages: platform-tools
 
-  - name: Setup Android SDK
-    uses: android-actions/setup-android@v3
-    with:
-      packages: 'platform-tools'
+  - name: Install Android SDK 35
+    run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
-  - name: Install Android SDK Packages
+  - name: Check ZIP file
     run: |
-      sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      ls -la
+      test -f YasinZahra-GitHub-Ready-Final.zip
 
-  - name: Extract Android Project
+  - name: Extract project
     run: |
       unzip -o YasinZahra-GitHub-Ready-Final.zip
+      find . -maxdepth 3 -name settings.gradle -o -name settings.gradle.kts
 
-  - name: Verify Project
+  - name: Build APK
     run: |
-      echo "Checking Android project..."
-      ls -la YasinZahra
-      test -f YasinZahra/settings.gradle || test -f YasinZahra/settings.gradle.kts
-      test -f YasinZahra/app/build.gradle || test -f YasinZahra/app/build.gradle.kts
-
-  - name: Build Debug APK
-    working-directory: YasinZahra
-    run: |
+      PROJECT_DIR="$(dirname "$(find . -maxdepth 4 -name settings.gradle -o -name settings.gradle.kts -print -quit)")"
+      echo "Project directory: $PROJECT_DIR"
+      test -n "$PROJECT_DIR"
+      cd "$PROJECT_DIR"
       gradle --no-daemon assembleDebug
 
   - name: Upload APK
     uses: actions/upload-artifact@v4
     with:
       name: Yasin-Zahra-APK
-      path: YasinZahra/app/build/outputs/apk/debug/*.apk
+      path: '**/build/outputs/apk/debug/*.apk'
       if-no-files-found: error
