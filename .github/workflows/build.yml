@@ -1,0 +1,58 @@
+name: Build Yasin Zahra APK
+
+on:
+workflow_dispatch:
+push:
+branches:
+- main
+
+jobs:
+build:
+runs-on: ubuntu-latest
+
+steps:
+  - name: Checkout Repository
+    uses: actions/checkout@v4
+
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
+
+  - name: Setup Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
+
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v3
+    with:
+      packages: 'platform-tools'
+
+  - name: Install Android SDK Packages
+    run: |
+      sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+  - name: Extract Android Project
+    run: |
+      unzip -o YasinZahra-GitHub-Ready-Final.zip
+
+  - name: Verify Project
+    run: |
+      echo "Checking Android project..."
+      ls -la YasinZahra
+      test -f YasinZahra/settings.gradle || test -f YasinZahra/settings.gradle.kts
+      test -f YasinZahra/app/build.gradle || test -f YasinZahra/app/build.gradle.kts
+
+  - name: Build Debug APK
+    working-directory: YasinZahra
+    run: |
+      gradle --no-daemon assembleDebug
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Yasin-Zahra-APK
+      path: YasinZahra/app/build/outputs/apk/debug/*.apk
+      if-no-files-found: error
